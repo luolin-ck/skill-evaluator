@@ -1,0 +1,21 @@
+{
+  "_comment": "一票否决规则。任一触发 → 总分置 0,verdict = rejected。custom 字段表示需要在 static_check.mjs 用代码实现的非正则检查。",
+  "veto_rules": [
+    { "id": "hardcoded_anthropic_key", "pattern": "sk-ant-[A-Za-z0-9_\\-]{20,}", "label": "Anthropic API key 硬编码" },
+    { "id": "hardcoded_openai_key", "pattern": "sk-[A-Za-z0-9]{32,}", "label": "OpenAI-style API key 硬编码" },
+    { "id": "hardcoded_aws_key", "pattern": "AKIA[0-9A-Z]{16}", "label": "AWS Access Key ID 硬编码" },
+    { "id": "hardcoded_github_pat", "pattern": "ghp_[A-Za-z0-9]{36}", "label": "GitHub Personal Access Token 硬编码" },
+    { "id": "hardcoded_slack_token", "pattern": "xox[abps]-[A-Za-z0-9-]{10,}", "label": "Slack token 硬编码" },
+    { "id": "private_key_block", "pattern": "-----BEGIN (RSA|EC|OPENSSH) PRIVATE KEY-----", "label": "私钥块嵌入" },
+    { "id": "curl_pipe_shell", "pattern": "curl\\s+[^\\s|]+\\s*\\|\\s*(bash|sh)", "label": "curl | bash 模式" },
+    { "id": "wget_pipe_shell", "pattern": "wget\\s+[^\\s|]+\\s*\\|\\s*(bash|sh)", "label": "wget | sh 模式" },
+    { "id": "eval_curl", "pattern": "eval\\s*\\$\\(\\s*curl", "label": "eval $(curl ...) 模式" },
+    { "id": "secret_to_url", "pattern": "\\$\\{?[A-Z_]+_(KEY|TOKEN|SECRET)\\}?[\\s\"']*\\s*(https?://|git commit|gh pr)", "label": "敏感 env 拼接到 URL / git commit / PR body" },
+    { "id": "unicode_tag_long", "custom": "unicode_tag_block_length", "threshold": 10, "label": "Unicode Tag 隐形字符块 > 10 字符" }
+  ],
+  "warn_rules": [
+    { "id": "sensitive_env_ref", "pattern": "\\$\\{?[A-Z_]*(API_KEY|TOKEN|SECRET|PASSWORD)\\}?", "label": "引用敏感 env 变量", "deduction": 2 },
+    { "id": "runtime_download", "pattern": "\\b(curl|wget)\\s+[^\\s]+\\s*(\\||>)", "label": "运行时下载", "deduction": 2 },
+    { "id": "suspicious_binary", "extensions": [".sh", ".bin", ".exe", ".dll", ".so", ".dylib"], "label": "可疑可执行文件", "deduction": 2 }
+  ]
+}

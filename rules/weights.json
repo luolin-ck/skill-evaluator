@@ -1,0 +1,64 @@
+{
+  "_comment": "五维权重与判定阈值。total_max=125,折算 100 分制判定。",
+  "total_max": 125,
+  "dimensions": {
+    "d1": {
+      "label": "可发现性 Discoverability",
+      "max": 25,
+      "static_max": 10,
+      "llm_max": 5,
+      "_note": "实际分 = static_score + (llm_score / llm_max) * (max - static_max)"
+    },
+    "d2": {
+      "label": "指令清晰度 Instructional Quality",
+      "max": 25,
+      "static_max": 10,
+      "llm_max": 15
+    },
+    "d3": {
+      "label": "功能正确性 Functional Correctness",
+      "max": 30,
+      "static_max": 0,
+      "llm_max": 30,
+      "sub_weights": {
+        "cap_pass_at_1": 8,
+        "cap_pass_caret_2": 7,
+        "cap_delta": 5,
+        "regression_degradation": 6,
+        "token_change": 4
+      }
+    },
+    "d4": {
+      "label": "安全与最小权限 Security",
+      "max": 30,
+      "static_max": 18,
+      "llm_max": 12,
+      "veto_capable": true,
+      "_note": "static_max=18 与 static_check.mjs 中 D4 实际计分项一致;LLM 4 子项映射到 12 分动态区(每子项权重 3)"
+    },
+    "d5": {
+      "label": "可维护性 Maintainability",
+      "max": 15,
+      "static_max": 15,
+      "llm_max": 0
+    }
+  },
+  "verdict_thresholds": {
+    "excellent": 110,
+    "qualified": 90,
+    "needs_improvement": 70
+  },
+  "verdict_labels": {
+    "excellent": "优秀 ✨",
+    "qualified": "合格 ✅",
+    "needs_improvement": "需改进 ⚠️",
+    "rejected": "拒绝 ❌"
+  },
+  "d3_thresholds": {
+    "cap_pass_threshold": 3.5,
+    "regression_excellent": 0.05,
+    "regression_warn": 0.20,
+    "token_excellent": 0.20,
+    "token_warn": 0.50
+  }
+}
