@@ -1,0 +1,17 @@
+{
+  "_comment_": "agent-skill-evaluator PostToolUse hook 片段。如果你不想跑 install.sh,可以手动把下面 hooks.PostToolUse 数组里的对象合并到你的 ~/.claude/settings.json 对应位置。注意把 command 里的 <SKILL_DIR> 替换为本仓库克隆后的绝对路径(通常是 ~/.claude/skills/skill-evaluator)。",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node <SKILL_DIR>/hooks/on-skill-changed.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

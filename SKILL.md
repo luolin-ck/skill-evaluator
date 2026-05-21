@@ -2,7 +2,7 @@
 name: skill-evaluator
 description: "测评 skill / 评估 SKILL.md / 检查技能包合规性 / 跑 D1-D5 五维评分 / 帮我看下这个 skill 怎么样 / 这个技能包合格吗 / 这个 skill 写得行不行 时调用本技能。按 D1 可发现性 / D2 指令清晰度 / D3 功能正确性 / D4 安全 / D5 可维护性五维框架评估 Anthropic Agent Skill 包质量,支持 .zip 压缩包、目录、单个 SKILL.md 三种输入,产出 standalone HTML 报告(含雷达图、得分明细、否决信号、命令式改进建议)与 markdown 备份。 | Evaluate an Anthropic Agent Skill package with the D1-D5 rubric (Discoverability / Instructional / Functional / Security / Maintainability), output standalone HTML with radar chart plus a markdown report carrying actionable suggestions. Not for: reading SKILL.md content (use Read), authoring new skills (use skill-creator), running the skill being evaluated, explaining what a skill is (answer directly)."
 icon: "📊"
-version: "1.0.0"
+version: "1.2.0"
 network: false
 allowed-tools:
   - "Bash(node:*)"
@@ -76,17 +76,20 @@ compat:
 
 ## Process
 
-**TL;DR**:5 个 Phase 串行(extract → static → score D1/D2/D4 → score D3 → aggregate);Phase 2 若 `static.veto === true`,跳过 Phase 3-4 直接进 Phase 5,报告标红"VETO TRIGGERED"。
+**TL;DR**:6 个 Phase 串行(extract → static → score D1/D2/D4 → score D3 → aggregate → iterate);Phase 2 若 `static.veto === true`,跳过 Phase 3-4 直接进 Phase 5,报告标红"VETO TRIGGERED";Phase 6 询问用户是否按报告优化。
 
-整个评估流程分 5 个阶段,执行前用 `TodoWrite` 创建以下任务清单:
+整个评估流程分 6 个阶段,执行前用 `TodoWrite` 创建以下任务清单:
 
 1. extract — 提取与上下文构建
 2. static_check — 静态规则扫描(含一票否决信号)
 3. score_d1_d2_d4_d5 — D1/D2/D4/D5 评分
 4. score_d3 — D3 功能正确性(思维实验式行为评估)
 5. aggregate_and_report — 聚合与生成报告
+6. iterate — 询问用户是否按报告优化(必选,不能跳)
 
 每完成一个任务立刻标 completed,不要批量更新。
+
+**触发入口**:除了用户主动说"评估这个 skill",本 skill 还支持装一个 PostToolUse hook(见 `hooks/install.sh`)。装了 hook 后,Claude 用 Edit/Write 改了任何 skill 的 SKILL.md / prompts / rules / templates / evals 时,会被 hook 注入 additionalContext 提示主动询问用户是否立即评估 — Phase 1 的输入路径已经由 hook 给出,不需要再问。
 
 ### Phase 1 — 提取与上下文构建
 
@@ -159,6 +162,46 @@ compat:
    - **HTML 报告绝对路径**(让用户能直接打开,优先展示这一个)
    - 同时附 markdown 报告路径作为备选
    - Top 3 高优先级改进建议(精简到一行一条)
+
+### Phase 6 — 可选:基于报告迭代(必选执行,不能跳)
+
+报告写完后**必须**问用户要不要按改进建议立即优化。这一步是闭环的核心,任何评估完都要走一次,不能因为分数高就跳过。
+
+1. 用 `AskUserQuestion` 问:
+
+   ```json
+   {
+     "questions": [
+       {
+         "question": "评估完成。要不要按报告里的高优先级改进建议优化这个 skill?",
+         "header": "Apply fixes?",
+         "options": [
+           {
+             "label": "立即应用高优先级改进(推荐)",
+             "description": "我在当前对话直接 Edit 你的 skill 文件(SKILL.md / prompts / rules),改完再问要不要重评"
+           },
+           {
+             "label": "只列 todo,我自己改",
+             "description": "把所有 priority=high 的建议列成 TodoWrite 任务清单,不动文件,你看着办"
+           },
+           {
+             "label": "暂不优化",
+             "description": "本次到此为止,保留报告供以后参考"
+           }
+         ],
+         "multiSelect": false
+       }
+     ]
+   }
+   ```
+
+2. **选"立即应用高优先级改进"**:
+   - 用 `TodoWrite` 把 aggregate JSON 里 `suggestions.filter(s => s.priority === 'high')` 的每一条拆成独立任务
+   - 逐条 Edit 对应文件:大多数 D1/D2 建议落在 `SKILL.md`;D4 安全建议落在 `prompts/` 或 `scripts/`;D5 evals 建议落在 `evals/`
+   - **不要批量改、不要重写整文件**,每条建议对应一次精准 Edit
+   - 全部改完后**必须**再问一次:"改完了。要不要重新跑评估验证改动是否真的提分?" — 选"是"则回到 Phase 1(输入路径用同一个 `skillRoot`)
+3. **选"只列 todo,我自己改"**:用 `TodoWrite` 列出 high 优先级建议(content 用建议原文,activeForm 加"正在改"前缀),状态全部 pending,然后正常结束本轮,不动任何文件
+4. **选"暂不优化"**:直接回 "OK,报告留在 `<htmlPath>`,需要时直接打开" 一句话结束
 
 ## Output Contract
 

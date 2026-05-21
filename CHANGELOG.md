@@ -2,6 +2,24 @@
 
 本 skill 遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/) 与 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范。
 
+## [1.2.0] - 2026-05-21
+
+### Added
+
+- 新建 `hooks/` 目录:`on-skill-changed.mjs` PostToolUse hook + `install.sh` / `uninstall.sh` 一键安装脚本 + `settings.snippet.json` 手动配置片段 + `hooks/README.md` 说明
+  - 60 秒同 skill 防抖,防递归(检测被改 SKILL.md 的 `name: skill-evaluator` 排除自身)
+  - 触发 Claude 在本轮回答末尾 AskUserQuestion 询问用户是否立即评估
+  - 零依赖:仅用 Node 内置模块 + bash 通过 node heredoc 安全合并 JSON,不需要 jq
+- SKILL.md Process 章节新增 `Phase 6 — 可选:基于报告迭代`:评估完后必须问用户要不要按高优先级建议直接 Edit skill 文件,改完再询问是否重评,形成完整闭环
+- SKILL.md Process 章节新增 `触发入口` 段说明 hooks 机制,以及"必选不能跳"的 Phase 6 标记
+- README 新增 `可选:装一个 hook,改完 skill 自动询问评估` 章节,引用 `hooks/README.md`
+
+### Changed
+
+- Process 章节 TL;DR 与任务清单从 5 个 Phase 扩展为 6 个 Phase(extract → static → score D1/D2/D4 → score D3 → aggregate → iterate)
+- 抽离 X-One 仓库后,SKILL.md / templates 中所有 "X-One 内置" 引用替换为通用宿主表述
+- frontmatter `compat.host` 改为 "Claude Code CLI ≥ 1.0 / 任何兼容 Claude Agent Skill 规范的宿主"
+
 ## [1.0.0] - 2026-05-21
 
 ### Added

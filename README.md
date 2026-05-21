@@ -27,6 +27,22 @@ git clone https://github.com/luolin-ck/skill-evaluator.git ~/.claude/skills/skil
 
 其它宿主(自研 Electron / Tauri 应用、IDE 插件等)请按各自 skill 加载约定放置。
 
+### 可选:装一个 hook,改完 skill 自动询问评估
+
+Skill 本身被动加载,不能监听文件改动。仓库提供了一个 PostToolUse hook,装上后 Claude 用 Edit/Write 改了任何 skill 的 `SKILL.md` / `prompts/` / `rules/` / `templates/` / `evals/` 时,会自动在本轮回答末尾问你"是否立即评估"。
+
+```bash
+# 装到 ~/.claude/settings.json (推荐)
+bash hooks/install.sh
+
+# 或装到当前项目 .claude/settings.json
+bash hooks/install.sh --project
+```
+
+装完**必须重启 Claude Code** hook 才生效。卸载:`bash hooks/uninstall.sh`。
+
+防递归 / 防刷屏机制(60 秒同 skill 防抖、自动排除 skill-evaluator 自身)与故障排查见 [hooks/README.md](./hooks/README.md)。
+
 ## 使用
 
 在 Claude 对话里说出任一触发短语:
